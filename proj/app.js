@@ -99,6 +99,7 @@
       metabolicLogged: true,
       glucoseReaction: "stable",
       giDetail: "none",
+      giDetails: [],
       thermoDetail: "normal",
       reactiveHypo: false,
       bloatingConstipation: false,
@@ -648,7 +649,10 @@
       (l) => (l.metabolic.glucoseReaction && l.metabolic.glucoseReaction !== "stable") || l.metabolic.reactiveHypo
     ).length;
     const bloatingCount = metaLogs.filter(
-      (l) => (l.metabolic.giDetail && l.metabolic.giDetail !== "none") || l.metabolic.bloatingConstipation
+      (l) =>
+        (Array.isArray(l.metabolic.giDetails) && l.metabolic.giDetails.length > 0) ||
+        (l.metabolic.giDetail && l.metabolic.giDetail !== "none") ||
+        l.metabolic.bloatingConstipation
     ).length;
     const coldEdemaCount = metaLogs.filter(
       (l) => (l.metabolic.thermoDetail && l.metabolic.thermoDetail !== "normal") || l.metabolic.coldEdema
@@ -719,42 +723,34 @@
     const endo = state.profile.selectedEndocrine || [];
     const smStats = computeSelfManagementStats();
 
-    // 1) Smart Alert (Okos ciklushossz-módosító javaslat)
-    const smartEl = document.getElementById("smartAlertContainer");
-    const smart = state.mode !== "pregnancy" ? getSmartCycleAlert() : null;
-    if (smart) {
-      smartEl.innerHTML = `
-        <div class="smart-alert">
-          <div class="smart-alert-body">
-            <strong>Okos ciklushossz-javaslat: az utolsó 3 ciklusod átlaga ${smart.suggested} nap!</strong>
-            <p>
-              A beállított ciklushosszad jelenleg <strong>${smart.configured} nap</strong>, de az utolsó három hónap tényleges adatai
-              (${smart.recentLengths.join(", ")} nap) alapján <strong>${smart.suggested} napos</strong> ciklus jellemző rád.
-              Frissítsük az alapértelmezett ciklushosszt a pontosabb ovulációs és progeszteron-labor előrejelzésért?
-            </p>
+    const todayEntry = (state.symptomLogs || []).find((l) => l.date === todayKey && l.dailyCheckin);
+
+    // 1) Kiemelt Napi Gyorsteszt & Napló kombó CTA a főoldal tetején
+    const ctaEl = document.getElementById("dashboardQuickTestCta");
+    if (ctaEl) {
+      const isDone = Boolean(todayEntry);
+      ctaEl.innerHTML = `
+        <button type="button" class="quicktest-cta-btn ${isDone ? "is-done" : ""}" data-jump-tab="symptoms">
+          <div class="quicktest-cta-left">
+            <div class="quicktest-cta-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+              </svg>
+            </div>
+            <div>
+              <span class="quicktest-cta-eyebrow">${isDone ? "✓ Mai állapotfelmérés rögzítve" : "30 másodperces napi rutin"}</span>
+              <strong class="quicktest-cta-title">Napi Orvosi Gyorsteszt &amp; Tünetnapló</strong>
+              <span class="quicktest-cta-sub">
+                Gyógyszerhűség, energia, hangulat, ciklus-biomarkerek, vérnyomás, vércukor és kontroll-előkészítő egy helyen.
+              </span>
+            </div>
           </div>
-          <div class="smart-alert-actions">
-            <button type="button" class="btn btn-primary btn-sm" id="btnAcceptSmartCycle">
-              Frissítés ${smart.suggested} napra &amp; újraszámolás
-            </button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btnDismissSmartCycle">Később</button>
+          <div class="quicktest-cta-right">
+            <span class="pill ${isDone ? "pill-sage" : "pill-peach"}">${isDone ? "Mai rögzítve" : "Esedékes ma"}</span>
+            <span class="quicktest-cta-action">${isDone ? "Szerkesztés / Megtekintés" : "Gyorsteszt indítása"} &rarr;</span>
           </div>
-        </div>
+        </button>
       `;
-      document.getElementById("btnAcceptSmartCycle").addEventListener("click", () => {
-        state.profile.cycleLength = smart.suggested;
-        state.smartAlertDismissedForAvg = null;
-        saveState();
-        renderAll();
-        showToast(`Ciklushossz frissítve ${smart.suggested} napra – a naptár és a labor-időzítés újraszámolva!`);
-      });
-      document.getElementById("btnDismissSmartCycle").addEventListener("click", () => {
-        state.smartAlertDismissedForAvg = smart.suggested;
-        saveState();
-        renderDashboard();
-      });
-    } else {
-      smartEl.innerHTML = "";
     }
 
     // 2) Hero kártya (Várandósság mód vs Cikluskövetés / Babatervezés)
@@ -847,8 +843,18 @@
       `;
     }
 
-    // 3) Klinikai figyelmeztetések
+    // 3) Értesítések & klinikai figyelmeztetések (benne az okos ciklushossz-javaslat)
     const alerts = [];
+    const smart = state.mode !== "pregnancy" ? getSmartCycleAlert() : null;
+    if (smart) {
+      alerts.push({
+        isSmartCycle: true,
+        tone: "tone-smart",
+        eyebrow: "Ciklusnapok átlagos változása • Okos javaslat",
+        title: `Az utolsó 3 ciklusod átlaga ${smart.suggested} nap (beállított: ${smart.configured} nap)`,
+        text: `Az utolsó három ciklusod tényleges adatai (${smart.recentLengths.join(", ")} nap) alapján ${smart.suggested} napos ciklus jellemző rád. Frissítsük a pontosabb ovulációs és progeszteron-labor előrejelzésért?`
+      });
+    }
     if (state.mode === "pregnancy") {
       if (endo.includes("hashimoto")) {
         alerts.push({
@@ -909,6 +915,8 @@
       });
     }
 
+    const alertsWrap = document.getElementById("alertsSectionWrap");
+    if (alertsWrap) alertsWrap.classList.toggle("hidden", alerts.length === 0);
     document.getElementById("clinicalAlertsGrid").innerHTML = alerts
       .map(
         (a) => `
@@ -916,10 +924,33 @@
           <span class="clinical-alert-eyebrow">${escapeHtml(a.eyebrow)}</span>
           <strong>${escapeHtml(a.title)}</strong>
           <p>${escapeHtml(a.text)}</p>
+          ${
+            a.isSmartCycle
+              ? `<div class="smart-alert-actions">
+                   <button type="button" class="btn btn-primary btn-sm" id="btnAcceptSmartCycle">Frissítés ${smart.suggested} napra</button>
+                   <button type="button" class="btn btn-ghost btn-sm" id="btnDismissSmartCycle">Később</button>
+                 </div>`
+              : ""
+          }
         </div>
       `
       )
       .join("");
+
+    if (smart) {
+      document.getElementById("btnAcceptSmartCycle")?.addEventListener("click", () => {
+        state.profile.cycleLength = smart.suggested;
+        state.smartAlertDismissedForAvg = null;
+        saveState();
+        renderAll();
+        showToast(`Ciklushossz frissítve ${smart.suggested} napra – a naptár és a labor-időzítés újraszámolva!`);
+      });
+      document.getElementById("btnDismissSmartCycle")?.addEventListener("click", () => {
+        state.smartAlertDismissedForAvg = smart.suggested;
+        saveState();
+        renderDashboard();
+      });
+    }
 
     // 4) Élethelyzet-specifikus orvosi fókusz (Babatervezés / Várandósság)
     renderModeFocusSection();
@@ -931,7 +962,6 @@
     renderDashboardNutrition();
 
     // 7) Mai gyorsteszt gyors-kártya
-    const todayEntry = (state.symptomLogs || []).find((l) => l.date === todayKey && l.dailyCheckin);
     const miniCheckinEl = document.getElementById("dashboardCheckinCard");
     if (miniCheckinEl) {
       miniCheckinEl.classList.toggle("is-done", Boolean(todayEntry));
@@ -1065,9 +1095,13 @@
       const preDone = state.prenatalChecklist || {};
       const doneCount = (DATA.PRENATAL_CHECKLIST || []).filter((item) => preDone[item.id]).length;
       const latestVitalsLog = [...(state.symptomLogs || [])]
-        .filter((l) => l.pregnancyCheckin && (l.pregnancyCheckin.bpSys || l.pregnancyCheckin.glucoseFasting || l.pregnancyCheckin.weightKg))
+        .filter((l) => l.bpSys || l.glucoseFasting || (l.pregnancyCheckin && (l.pregnancyCheckin.bpSys || l.pregnancyCheckin.glucoseFasting || l.pregnancyCheckin.weightKg)))
         .sort((a, b) => b.date.localeCompare(a.date))[0];
       const pv = latestVitalsLog?.pregnancyCheckin || null;
+      const latestBpSys = latestVitalsLog?.bpSys ?? pv?.bpSys;
+      const latestBpDia = latestVitalsLog?.bpDia ?? pv?.bpDia;
+      const latestGlucF = latestVitalsLog?.glucoseFasting ?? pv?.glucoseFasting;
+      const latestGlucP = latestVitalsLog?.glucosePostMeal ?? pv?.glucosePostMeal;
 
       el.innerHTML = `
         <div class="mode-focus-grid">
@@ -1076,9 +1110,9 @@
             <h3 class="card-title">${preg.week}. hét: ${escapeHtml(milestone.sizeHu || "Kisbaba")} (${escapeHtml(milestone.lengthCm || "—")}, ~${escapeHtml(milestone.weightG || "—")})</h3>
             <p class="card-subtitle">${escapeHtml(milestone.devNote || "")}</p>
             <div class="checkin-mini-stats">
-              <span class="pill pill-sage">Vérnyomás: ${pv?.bpSys && pv?.bpDia ? `${pv.bpSys}/${pv.bpDia} Hgmm` : "Még nincs mérve"}</span>
-              <span class="pill pill-peach">Éhgyomri vc.: ${pv?.glucoseFasting ? `${pv.glucoseFasting} mmol/l` : "—"}</span>
-              <span class="pill pill-neutral">Étkezés u. vc.: ${pv?.glucosePostMeal ? `${pv.glucosePostMeal} mmol/l` : "—"}</span>
+              <span class="pill pill-sage">Vérnyomás: ${latestBpSys && latestBpDia ? `${latestBpSys}/${latestBpDia} Hgmm` : "Még nincs mérve"}</span>
+              <span class="pill pill-peach">Éhgyomri vc.: ${latestGlucF ? `${latestGlucF} mmol/l` : "—"}</span>
+              <span class="pill pill-neutral">Étkezés u. vc.: ${latestGlucP ? `${latestGlucP} mmol/l` : "—"}</span>
               <span class="pill pill-neutral">Testsúly: ${pv?.weightKg ? `${pv.weightKg} kg` : "—"}</span>
             </div>
             <button type="button" class="btn btn-sage btn-sm" data-jump-tab="symptoms">Vérnyomás, vércukor &amp; magzatmozgás rögzítése &rarr;</button>
@@ -1485,7 +1519,14 @@
     const meta = existing.metabolic || {};
     const pv = existing.pregnancyCheckin || {};
     const glucoseReaction = meta.glucoseReaction || (meta.reactiveHypo ? "mild_crash" : "stable");
-    const giDetail = meta.giDetail || (meta.bloatingConstipation ? "bloating" : "none");
+    const giDetails = Array.isArray(meta.giDetails)
+      ? [...meta.giDetails]
+      : meta.giDetail && meta.giDetail !== "none"
+      ? [meta.giDetail]
+      : meta.bloatingConstipation
+      ? ["bloating"]
+      : [];
+    const giDetail = giDetails[0] || "none";
     const thermoDetail = meta.thermoDetail || (meta.coldEdema ? "cold" : "normal");
     checkinDraft = {
       medRule: dc.medRule || def.medRule,
@@ -1504,14 +1545,15 @@
       metabolicLogged: true,
       glucoseReaction,
       giDetail,
+      giDetails,
       thermoDetail,
       reactiveHypo: glucoseReaction !== "stable",
-      bloatingConstipation: giDetail !== "none",
+      bloatingConstipation: giDetails.length > 0,
       coldEdema: thermoDetail !== "normal",
       palpitations: Boolean(meta.palpitations),
       skinHairTrend: meta.skinHairTrend || "unchanged",
-      bpSys: pv.bpSys || "",
-      bpDia: pv.bpDia || "",
+      bpSys: existing.bpSys ?? pv.bpSys ?? "",
+      bpDia: existing.bpDia ?? pv.bpDia ?? "",
       glucoseFasting: existing.glucoseFasting ?? pv.glucoseFasting ?? "",
       glucosePostMeal: existing.glucosePostMeal ?? pv.glucosePostMeal ?? "",
       restingPulse: existing.restingPulse ?? "",
@@ -1575,7 +1617,12 @@
       sleepDisp.textContent = `${String(checkinDraft.sleepHours).replace(".", ",")} óra`;
     }
 
-    // Fájdalom VAS 0-10 csúszka
+    // Fájdalom VAS 0-10 csúszka (ha a fájdalom = "Nincs", elrejtjük és lenullázzuk)
+    const hasPelvicPain = Boolean(checkinDraft.pelvicPain && checkinDraft.pelvicPain !== "none");
+    const painBox = document.getElementById("painVasBox");
+    if (painBox) painBox.classList.toggle("hidden", !hasPelvicPain);
+    if (!hasPelvicPain) checkinDraft.painVas = 0;
+
     const painSlider = document.getElementById("symPainVas");
     const painDisp = document.getElementById("painVasDisplay");
     if (painSlider && painDisp) {
@@ -1595,7 +1642,6 @@
       lhTest: checkinDraft.lhTest,
       fetalMovement: checkinDraft.fetalMovement,
       glucoseReaction: checkinDraft.glucoseReaction || "stable",
-      giDetail: checkinDraft.giDetail || "none",
       thermoDetail: checkinDraft.thermoDetail || "normal",
       palpitations: checkinDraft.palpitations ? "yes" : "no",
       skinHairTrend: checkinDraft.skinHairTrend
@@ -1606,6 +1652,17 @@
       const cur = mapVals[key];
       group.querySelectorAll(".seg-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.value === cur);
+      });
+    });
+
+    // Többválasztós szegmentált gombok szinkronizálása (pl. emésztési panaszok)
+    document.querySelectorAll("[data-multi-group]").forEach((group) => {
+      const key = group.dataset.multiGroup;
+      const arr = Array.isArray(checkinDraft[key]) ? checkinDraft[key] : [];
+      group.querySelectorAll(".seg-btn").forEach((btn) => {
+        const val = btn.dataset.value;
+        const isActive = val === "none" ? arr.length === 0 : arr.includes(val);
+        btn.classList.toggle("active", isActive);
       });
     });
 
@@ -1655,12 +1712,13 @@
       hydrateDraftFromEntry(existing);
       selectedSymptomSet = new Set(existing?.symptoms || []);
       document.getElementById("symBbt").value = existing?.bbt ?? "";
-      document.getElementById("symIntensity").value = String(existing?.intensity || 2);
+      document.getElementById("symIntensity").value =
+        existing && existing.intensity !== undefined && existing.intensity !== null ? String(existing.intensity) : "0";
       document.getElementById("symNote").value = existing?.note || "";
       document.getElementById("symCustom").value = "";
       const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ""; };
-      setVal("pregBpSys", checkinDraft.bpSys);
-      setVal("pregBpDia", checkinDraft.bpDia);
+      setVal("symBpSys", checkinDraft.bpSys);
+      setVal("symBpDia", checkinDraft.bpDia);
       setVal("symGlucoseFasting", checkinDraft.glucoseFasting);
       setVal("symGlucosePost", checkinDraft.glucosePostMeal);
       setVal("symPulse", checkinDraft.restingPulse);
@@ -1715,9 +1773,13 @@
       }
     }
 
-    const btnToggleAllBio = document.getElementById("btnToggleAllBiomarkers");
-    if (btnToggleAllBio) {
-      btnToggleAllBio.textContent = showAllBiomarkers ? "Csak fázis-specifikusak" : "Összes mutatása";
+    const btnBioPhase = document.getElementById("btnBioModePhase");
+    const btnBioAll = document.getElementById("btnBioModeAll");
+    const hiddenCount = [!showBleeding, !showMucus, !showPain, !showLh].filter(Boolean).length;
+    if (btnBioPhase) btnBioPhase.classList.toggle("active", !showAllBiomarkers);
+    if (btnBioAll) {
+      btnBioAll.classList.toggle("active", showAllBiomarkers);
+      btnBioAll.textContent = !showAllBiomarkers && hiddenCount > 0 ? `Összes mutatása (+${hiddenCount})` : "Összes mutatása";
     }
 
     // Kiegészítő fázis + betegségspecifikus chipek
@@ -1774,10 +1836,13 @@
             if (dc.brainFog) pills.push(`<span class="pill">Agyköd</span>`);
           }
           if (l.bleeding && l.bleeding !== "none") pills.push(`<span class="pill">Vérzés: ${escapeHtml(M.bleeding[l.bleeding] || l.bleeding)}</span>`);
-          if (l.cervicalMucus) pills.push(`<span class="pill pill-sage">Nyák: ${escapeHtml(M.cervicalMucus[l.cervicalMucus] || l.cervicalMucus)}</span>`);
+          if (l.cervicalMucus && l.cervicalMucus !== "none") pills.push(`<span class="pill pill-sage">Nyák: ${escapeHtml(M.cervicalMucus[l.cervicalMucus] || l.cervicalMucus)}</span>`);
           if (l.pelvicPain && l.pelvicPain !== "none") pills.push(`<span class="pill pill-peach">Fájdalom: ${escapeHtml(M.pelvicPain[l.pelvicPain] || l.pelvicPain)}</span>`);
           if (Number(l.painVas) > 0) pills.push(`<span class="pill">VAS: ${l.painVas}/10</span>`);
           if (l.headache && l.headache !== "none") pills.push(`<span class="pill">${escapeHtml(M.headache?.[l.headache] || l.headache)}</span>`);
+          const bpS = l.bpSys ?? l.pregnancyCheckin?.bpSys;
+          const bpD = l.bpDia ?? l.pregnancyCheckin?.bpDia;
+          if (bpS && bpD) pills.push(`<span class="pill pill-sage">Vérnyomás: ${bpS}/${bpD} Hgmm</span>`);
           const gF = l.glucoseFasting ?? l.pregnancyCheckin?.glucoseFasting;
           const gP = l.glucosePostMeal ?? l.pregnancyCheckin?.glucosePostMeal;
           if (gF || gP) {
@@ -1791,8 +1856,13 @@
             } else if (l.metabolic.reactiveHypo) {
               flags.push("Hipoglikémia/cukoréhség");
             }
-            if (l.metabolic.giDetail && l.metabolic.giDetail !== "none") {
-              flags.push(M.giDetail?.[l.metabolic.giDetail] || "Emésztési panasz");
+            const giArr = Array.isArray(l.metabolic.giDetails)
+              ? l.metabolic.giDetails
+              : l.metabolic.giDetail && l.metabolic.giDetail !== "none"
+              ? [l.metabolic.giDetail]
+              : [];
+            if (giArr.length > 0) {
+              giArr.forEach((g) => flags.push(M.giDetail?.[g] || g));
             } else if (l.metabolic.bloatingConstipation) {
               flags.push("Puffadás/székrekedés");
             }
@@ -2137,7 +2207,7 @@
   function renderBbtSymptomChart() {
     const wrap = document.getElementById("bbtChartContainer");
     const logs = [...state.symptomLogs]
-      .filter((l) => l.bbt || l.intensity)
+      .filter((l) => l.bbt || l.intensity !== undefined)
       .sort((a, b) => a.date.localeCompare(b.date))
       .slice(-14);
 
@@ -2490,10 +2560,23 @@
     if (stats.spottingDays) patternParts.push(`Pecsételés: ${stats.spottingDays} nap`);
     if (stats.clotDays) patternParts.push(`Rögös vérzés: ${stats.clotDays} nap`);
 
+    const latestBpLog = [...(state.symptomLogs || [])]
+      .filter((l) => l.bpSys || l.pregnancyCheckin?.bpSys)
+      .sort((a, b) => b.date.localeCompare(a.date))[0];
+    const latestBpSys = latestBpLog?.bpSys ?? latestBpLog?.pregnancyCheckin?.bpSys;
+    const latestBpDia = latestBpLog?.bpDia ?? latestBpLog?.pregnancyCheckin?.bpDia;
+    if (latestBpSys && latestBpDia) {
+      patternParts.push(`Legutóbbi vérnyomás: ${latestBpSys}/${latestBpDia} Hgmm`);
+    }
+
     const latestPregLog = [...(state.symptomLogs || [])]
-      .filter((l) => l.pregnancyCheckin && (l.pregnancyCheckin.bpSys || l.pregnancyCheckin.glucoseFasting || l.pregnancyCheckin.weightKg))
+      .filter((l) => l.bpSys || l.glucoseFasting || (l.pregnancyCheckin && (l.pregnancyCheckin.bpSys || l.pregnancyCheckin.glucoseFasting || l.pregnancyCheckin.weightKg)))
       .sort((a, b) => b.date.localeCompare(a.date))[0];
     const pv = latestPregLog?.pregnancyCheckin || null;
+    const pvBpSys = latestPregLog?.bpSys ?? pv?.bpSys;
+    const pvBpDia = latestPregLog?.bpDia ?? pv?.bpDia;
+    const pvGlucF = latestPregLog?.glucoseFasting ?? pv?.glucoseFasting;
+    const pvGlucP = latestPregLog?.glucosePostMeal ?? pv?.glucosePostMeal;
     const preDoneCount = (DATA.PRENATAL_CHECKLIST || []).filter((i) => state.prenatalChecklist?.[i.id]).length;
     const ttcDoneCount = (DATA.TTC_CHECKLIST || []).filter((i) => state.ttcChecklist?.[i.id]).length;
 
@@ -2575,7 +2658,7 @@
           <strong>30 napos önmenedzsment mintázatok:</strong> ${escapeHtml(patternParts.join(" • "))}
           ${
             state.mode === "pregnancy"
-              ? `<br/><strong>Várandóssági mérések:</strong> Vérnyomás: ${pv?.bpSys && pv?.bpDia ? `${pv.bpSys}/${pv.bpDia} Hgmm` : "—"} • Éhgyomri vércukor: ${pv?.glucoseFasting || "—"} mmol/l • Étkezés u.: ${pv?.glucosePostMeal || "—"} mmol/l • Szűrések: ${preDoneCount}/${(DATA.PRENATAL_CHECKLIST || []).length} teljesítve`
+              ? `<br/><strong>Várandóssági mérések:</strong> Vérnyomás: ${pvBpSys && pvBpDia ? `${pvBpSys}/${pvBpDia} Hgmm` : "—"} • Éhgyomri vércukor: ${pvGlucF || "—"} mmol/l • Étkezés u.: ${pvGlucP || "—"} mmol/l • Szűrések: ${preDoneCount}/${(DATA.PRENATAL_CHECKLIST || []).length} teljesítve`
               : state.mode === "ttc"
               ? `<br/><strong>Prekoncepciós felkészülés:</strong> ${ttcDoneCount}/${(DATA.TTC_CHECKLIST || []).length} orvosi mérföldkő teljesítve`
               : ""
@@ -3075,6 +3158,33 @@
         syncCheckinControlsToDom();
         return;
       }
+      const bioModeBtn = e.target.closest("[data-bio-mode]");
+      if (bioModeBtn) {
+        showAllBiomarkers = bioModeBtn.dataset.bioMode === "all";
+        renderSymptomLogger();
+        return;
+      }
+      const multiBtn = e.target.closest("[data-multi-group] .seg-btn");
+      if (multiBtn) {
+        const group = multiBtn.closest("[data-multi-group]").dataset.multiGroup;
+        const val = multiBtn.dataset.value;
+        if (!Array.isArray(checkinDraft[group])) checkinDraft[group] = [];
+        if (val === "none") {
+          checkinDraft[group] = [];
+        } else {
+          if (checkinDraft[group].includes(val)) {
+            checkinDraft[group] = checkinDraft[group].filter((x) => x !== val);
+          } else {
+            checkinDraft[group].push(val);
+          }
+        }
+        if (group === "giDetails") {
+          checkinDraft.giDetail = checkinDraft.giDetails[0] || "none";
+          checkinDraft.bloatingConstipation = checkinDraft.giDetails.length > 0;
+        }
+        syncCheckinControlsToDom();
+        return;
+      }
       const segBtn = e.target.closest("[data-radio-group] .seg-btn");
       if (segBtn) {
         const group = segBtn.closest("[data-radio-group]").dataset.radioGroup;
@@ -3083,6 +3193,9 @@
           checkinDraft[group] = val === "yes";
         } else {
           checkinDraft[group] = val;
+        }
+        if (group === "pelvicPain" && val === "none") {
+          checkinDraft.painVas = 0;
         }
         syncCheckinControlsToDom();
         return;
@@ -3422,11 +3535,6 @@
       applySettingsAndHeader();
     });
 
-    document.getElementById("btnToggleAllBiomarkers").addEventListener("click", () => {
-      showAllBiomarkers = !showAllBiomarkers;
-      renderSymptomLogger();
-    });
-
     document.getElementById("symptomForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const date = document.getElementById("symDate").value;
@@ -3439,15 +3547,17 @@
         });
       }
       const bbtVal = document.getElementById("symBbt").value;
-      const bpSysVal = document.getElementById("pregBpSys")?.value;
-      const bpDiaVal = document.getElementById("pregBpDia")?.value;
+      const bpSysVal = document.getElementById("symBpSys")?.value;
+      const bpDiaVal = document.getElementById("symBpDia")?.value;
       const glucFVal = document.getElementById("symGlucoseFasting")?.value;
       const glucPVal = document.getElementById("symGlucosePost")?.value;
       const pulseVal = document.getElementById("symPulse")?.value;
       const pregWVal = document.getElementById("pregWeight")?.value;
       const gReaction = checkinDraft.glucoseReaction || "stable";
-      const giDet = checkinDraft.giDetail || "none";
+      const giDetails = Array.isArray(checkinDraft.giDetails) ? [...checkinDraft.giDetails] : [];
+      const giDet = giDetails[0] || "none";
       const thermoDet = checkinDraft.thermoDetail || "normal";
+      const rawIntensity = document.getElementById("symIntensity").value;
 
       const entry = {
         date,
@@ -3463,10 +3573,12 @@
           moodTags: [...checkinDraft.moodTags]
         },
         bbt: bbtVal ? Number(bbtVal) : null,
+        bpSys: bpSysVal ? Number(bpSysVal) : null,
+        bpDia: bpDiaVal ? Number(bpDiaVal) : null,
         glucoseFasting: glucFVal ? Number(glucFVal) : null,
         glucosePostMeal: glucPVal ? Number(glucPVal) : null,
         restingPulse: pulseVal ? Number(pulseVal) : null,
-        painVas: Number(checkinDraft.painVas) || 0,
+        painVas: checkinDraft.pelvicPain === "none" ? 0 : (Number(checkinDraft.painVas) || 0),
         headache: checkinDraft.headache || "none",
         bleeding: checkinDraft.bleeding || "none",
         cervicalMucus: checkinDraft.cervicalMucus || "",
@@ -3476,9 +3588,10 @@
         metabolic: {
           glucoseReaction: gReaction,
           giDetail: giDet,
+          giDetails,
           thermoDetail: thermoDet,
           reactiveHypo: gReaction !== "stable",
-          bloatingConstipation: giDet !== "none",
+          bloatingConstipation: giDetails.length > 0,
           coldEdema: thermoDet !== "normal",
           palpitations: Boolean(checkinDraft.palpitations),
           skinHairTrend: checkinDraft.skinHairTrend || "unchanged"
@@ -3495,7 +3608,7 @@
                 redFlags: [...(checkinDraft.pregRedFlags || [])]
               }
             : null,
-        intensity: Number(document.getElementById("symIntensity").value) || 2,
+        intensity: rawIntensity === "" ? 0 : Number(rawIntensity),
         symptoms,
         note: document.getElementById("symNote").value.trim()
       };

@@ -167,20 +167,13 @@
         </div>
       </div>
 
-      <!-- Fő navigáció (4 fül, csúszka nélkül) -->
+      <!-- Fő navigáció (3 fül, a Gyorsteszt az Áttekintő kiemelt kombója) -->
       <nav class="app-nav" role="tablist" aria-label="Dashboard modulok">
         <button type="button" class="nav-tab active" role="tab" aria-selected="true" data-tab="dashboard" id="tab-dashboard">
           <svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
           </svg>
           <span>Áttekintő</span>
-        </button>
-        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="symptoms" id="tab-symptoms">
-          <svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-          </svg>
-          <span>Gyorsteszt &amp; Napló</span>
-          <span class="nav-badge nav-badge-sage hidden" id="badgeDailyCheckin">30 mp</span>
         </button>
         <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="analytics" id="tab-analytics">
           <svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -225,14 +218,19 @@
            1. FÜL: ÁTTEKINTŐ & 1,5 HÓNAPOS 4-FÁZISOS NAPTÁR
            ================================================================ -->
       <section id="panel-dashboard" class="tab-panel active" role="tabpanel" aria-labelledby="tab-dashboard">
-        <!-- Okos ciklushossz-módosító javaslat (Smart Alert) -->
-        <div id="smartAlertContainer"></div>
+        <!-- Kiemelt Napi Gyorsteszt & Napló kombó CTA -->
+        <div id="dashboardQuickTestCta"></div>
 
         <!-- Felső hero áttekintő (dinamikusan vált Cikluskövetés / Baba tervezése / Várandósság között) -->
         <div id="dashboardHero"></div>
 
-        <!-- Érthető klinikai figyelmeztetések -->
-        <div id="clinicalAlertsGrid" class="alerts-grid"></div>
+        <!-- Értesítések & klinikai figyelmeztetések (benne az okos ciklushossz-javaslattal) -->
+        <div id="alertsSectionWrap" class="alerts-section">
+          <div class="alerts-section-head">
+            <span>Értesítések &amp; klinikai figyelmeztetések</span>
+          </div>
+          <div id="clinicalAlertsGrid" class="alerts-grid"></div>
+        </div>
 
         <!-- Élethelyzet-specifikus orvosi fókusz (Babatervezés / Várandósság követése) -->
         <div id="modeFocusSection"></div>
@@ -306,6 +304,7 @@
             </p>
           </div>
           <div class="header-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-jump-tab="dashboard">&larr; Vissza az Áttekintőre</button>
             <label class="toggle-inline toggle-pill-inline" title="Orvosi háttér-magyarázatok megjelenítése a kérdések alatt">
               <input type="checkbox" id="chkShowMedicalWhy" checked />
               <span>Orvosi háttér</span>
@@ -434,7 +433,10 @@
                   <span class="tier-badge tier-cycle">2. Nőgyógyászati &amp; Endokrin klinikai jelek</span>
                   <h3 class="card-title">Ciklus-biomarkerek és kórképspecifikus tünetek</h3>
                 </div>
-                <button type="button" class="btn btn-ghost btn-sm" id="btnToggleAllBiomarkers">Összes mutatása</button>
+                <div class="bio-filter-toggle" role="group" aria-label="Ciklus-biomarkerek szűrése">
+                  <button type="button" class="bio-toggle-btn active" id="btnBioModePhase" data-bio-mode="phase">Aktuális fázis</button>
+                  <button type="button" class="bio-toggle-btn" id="btnBioModeAll" data-bio-mode="all">Összes mutatása</button>
+                </div>
               </div>
               <div class="biomarker-context-note" id="biomarkerContextBanner"></div>
 
@@ -465,6 +467,7 @@
                 </div>
                 <div class="seg-btn-row seg-wrap" data-radio-group="cervicalMucus" role="group" aria-label="Méhnyaknyák">
                   <button type="button" class="seg-btn" data-value="">Nem rögzítem</button>
+                  <button type="button" class="seg-btn" data-value="none">Nem tapasztaltam</button>
                   <button type="button" class="seg-btn" data-value="dry">Száraz</button>
                   <button type="button" class="seg-btn" data-value="creamy">Krémes</button>
                   <button type="button" class="seg-btn" data-value="watery">Vizes</button>
@@ -501,7 +504,7 @@
                   <button type="button" class="seg-btn seg-btn-warn" data-value="sharp_one_side">Éles egyoldali szúrás</button>
                   <button type="button" class="seg-btn seg-btn-warn" data-value="strong_cramps">Erős görcsök</button>
                 </div>
-                <div class="pain-vas-box" style="margin-top:0.7rem;">
+                <div class="pain-vas-box" id="painVasBox" style="margin-top:0.7rem;">
                   <div class="sleep-slider-top">
                     <label for="symPainVas" style="font-weight:700;">Fájdalom erőssége (VAS 0–10):</label>
                     <strong id="painVasDisplay">0 / 10 – Nincs</strong>
@@ -547,12 +550,21 @@
                   <input type="number" id="symBbt" step="0.01" min="35.0" max="39.0" placeholder="pl. 36.45" />
                 </div>
                 <div class="form-group" style="margin-bottom:0;">
+                  <label for="symBpSys">Vérnyomás szisztolés (Hgmm, opc.)</label>
+                  <input type="number" id="symBpSys" min="70" max="220" placeholder="pl. 118" />
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label for="symBpDia">Vérnyomás diasztolés (Hgmm, opc.)</label>
+                  <input type="number" id="symBpDia" min="40" max="140" placeholder="pl. 76" />
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
                   <label for="symPulse">Nyugalmi pulzus (ütés/perc, opc.)</label>
                   <input type="number" id="symPulse" step="1" min="35" max="180" placeholder="pl. 68" />
                 </div>
                 <div class="form-group" style="margin-bottom:0;">
-                  <label for="symIntensity">Összesített tünetterhelés (1–3)</label>
+                  <label for="symIntensity">Összesített tünetterhelés (0–3)</label>
                   <select id="symIntensity">
+                    <option value="0">0 – Tünetmentes / nincs panasz</option>
                     <option value="1">1 – Enyhe / jól viselhető</option>
                     <option value="2" selected>2 – Közepes / érezhető</option>
                     <option value="3">3 – Erős / mindennapokat zavaró</option>
@@ -583,9 +595,9 @@
               <div class="checkin-question">
                 <div class="cq-head">
                   <label class="cq-title">Emésztés és puffadás (Pajzsmirigy / Endometriózis / Metformin)</label>
-                  <span class="cq-prompt">„Milyen emésztési panaszt tapasztaltál ma?”</span>
+                  <span class="cq-prompt">„Milyen emésztési panaszokat tapasztaltál ma? (több is választható)”</span>
                 </div>
-                <div class="seg-btn-row seg-wrap" data-radio-group="giDetail" role="group" aria-label="Emésztés és puffadás">
+                <div class="seg-btn-row seg-wrap" data-multi-group="giDetails" role="group" aria-label="Emésztés és puffadás">
                   <button type="button" class="seg-btn" data-value="none">Nincs</button>
                   <button type="button" class="seg-btn seg-btn-warn" data-value="bloating">Puffadás / endo-belly</button>
                   <button type="button" class="seg-btn seg-btn-warn" data-value="constipation">Székrekedés</button>
@@ -635,21 +647,11 @@
               <!-- VÁRANDÓSSÁGI ORVOSI MÉRÉSEK (csak Várandósság módban látható) -->
               <div id="secPregnancyVitals" class="pregnancy-vitals-box hidden">
                 <div class="endo-inline-divider">
-                  <span class="tier-badge tier-visit">Várandóssági orvosi paraméterek (Praeeclampsia &amp; magzatmozgás szűrés)</span>
+                  <span class="tier-badge tier-visit">Várandóssági orvosi paraméterek (Testsúly &amp; magzatmozgás szűrés)</span>
                 </div>
-                <div class="form-grid-3">
-                  <div class="form-group">
-                    <label for="pregBpSys">Vérnyomás szisztolés (Hgmm)</label>
-                    <input type="number" id="pregBpSys" min="70" max="220" placeholder="pl. 116" />
-                  </div>
-                  <div class="form-group">
-                    <label for="pregBpDia">Vérnyomás diasztolés (Hgmm)</label>
-                    <input type="number" id="pregBpDia" min="40" max="140" placeholder="pl. 74" />
-                  </div>
-                  <div class="form-group">
-                    <label for="pregWeight">Testsúly (kg)</label>
-                    <input type="number" id="pregWeight" step="0.1" min="35" max="180" placeholder="pl. 64.5" />
-                  </div>
+                <div class="form-group">
+                  <label for="pregWeight">Testsúly (kg)</label>
+                  <input type="number" id="pregWeight" step="0.1" min="35" max="180" placeholder="pl. 64.5" />
                 </div>
                 <div class="checkin-question">
                   <div class="cq-head">
@@ -670,33 +672,34 @@
               </div>
             </div>
 
-            <!-- KIEGÉSZÍTŐ FÁZIS- ÉS KÓRKÉPSPECIFIKUS TÜNETCÍMKÉK + JEGYZET (OPCIONÁLIS) -->
-            <details class="card extra-symptoms-details">
-              <summary class="extra-symptoms-summary">
-                <span><strong>Kiegészítő tünetcímkék és napi jegyzet</strong> (opcionális részletezés)</span>
+            <!-- KIEGÉSZÍTŐ FÁZIS- ÉS KÓRKÉPSPECIFIKUS TÜNETCÍMKÉK + NAPI MEGJEGYZÉS -->
+            <div class="card checkin-tier-card" id="secExtraSymptoms">
+              <div class="tier-header">
+                <div>
+                  <span class="tier-badge tier-daily">Kiegészítő részletezés</span>
+                  <h3 class="card-title">Kiemelt tünetek és napi megjegyzés</h3>
+                </div>
                 <span class="pill pill-neutral" id="extraSymCountPill">0 kijelölve</span>
-              </summary>
-              <div class="extra-symptoms-body">
-                <div class="symptom-group-box">
-                  <div class="symptom-group-label" id="prioritySymptomLabel">
-                    Kiemelt tünetek az aktuális fázisodra és endokrin profilodra:
-                  </div>
-                  <div id="prioritySymptomChips" class="symptom-chips"></div>
-                </div>
-                <div class="symptom-group-box">
-                  <div class="symptom-group-label">További általános tünetek:</div>
-                  <div id="generalSymptomChips" class="symptom-chips"></div>
-                </div>
-                <div class="form-group">
-                  <label for="symCustom">Egyéb tünet hozzáadása (vesszővel elválasztva)</label>
-                  <input type="text" id="symCustom" placeholder="pl. szédülés, hányinger" />
-                </div>
-                <div class="form-group" style="margin-bottom:0;">
-                  <label for="symNote">Megjegyzés a naphoz</label>
-                  <textarea id="symNote" rows="2" placeholder="pl. Stresszesebb nap, kevesebb alvás, délutáni séta enyhítette a görcsöt."></textarea>
-                </div>
               </div>
-            </details>
+              <div class="symptom-group-box">
+                <div class="symptom-group-label" id="prioritySymptomLabel">
+                  Kiemelt tünetek az aktuális fázisodra és endokrin profilodra:
+                </div>
+                <div id="prioritySymptomChips" class="symptom-chips"></div>
+              </div>
+              <div class="symptom-group-box">
+                <div class="symptom-group-label">További általános tünetek:</div>
+                <div id="generalSymptomChips" class="symptom-chips"></div>
+              </div>
+              <div class="form-group">
+                <label for="symCustom">Egyéb tünet hozzáadása (vesszővel elválasztva)</label>
+                <input type="text" id="symCustom" placeholder="pl. szédülés, hányinger" />
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="symNote">Megjegyzés a naphoz</label>
+                <textarea id="symNote" rows="2" placeholder="pl. Stresszesebb nap, kevesebb alvás, délutáni séta enyhítette a görcsöt."></textarea>
+              </div>
+            </div>
 
             <div class="checkin-save-bar">
               <span class="form-help" style="margin:0;">A napi adatok automatikusan frissítik a mintázat-elemzést és az orvosi PDF-et.</span>
@@ -704,89 +707,8 @@
             </div>
           </form>
 
-          <!-- JOBB OSZLOP: 4. Orvosi kontrollra felkészítő + Korábbi bejegyzések -->
+          <!-- JOBB OSZLOP: Korábbi bejegyzések -->
           <div class="self-mgmt-side-col">
-            <!-- 4. ORVOSI KONTROLLRA FELKÉSZÍTŐ (HAVONTA VAGY VIZIT ELŐTT 7 NAPPAL) -->
-            <div class="card checkin-tier-card visit-prep-card" id="secVisitPrep">
-              <div class="tier-header">
-                <div>
-                  <span class="tier-badge tier-visit">4. Orvosi kontrollra felkészítő • Vizit előtt 7 nappal</span>
-                  <h3 class="card-title">Endokrinológiai / nőgyógyászati vizit-előkészítő</h3>
-                </div>
-              </div>
-
-              <div id="visitCountdownBanner" class="visit-countdown-banner"></div>
-
-              <form id="visitPrepForm">
-                <div class="form-grid-2">
-                  <div class="form-group">
-                    <label for="vpVisitDate">Következő kontroll dátuma</label>
-                    <input type="date" id="vpVisitDate" />
-                  </div>
-                  <div class="form-group">
-                    <label for="vpVisitType">Kontroll típusa</label>
-                    <select id="vpVisitType">
-                      <option value="Endokrinológiai kontroll">Endokrinológiai kontroll</option>
-                      <option value="Nőgyógyászati kontroll">Nőgyógyászati kontroll</option>
-                      <option value="Endokrinológiai és nőgyógyászati kontroll">Endokrin. &amp; nőgyógyászati</option>
-                    </select>
-                  </div>
-                </div>
-
-                <!-- Összesített adherence-arány doboz -->
-                <div class="adherence-summary-box" id="adherenceSummaryBox"></div>
-
-                <!-- 4.1 Elmúlt 30 nap gyógyszerkihagyás -->
-                <div class="form-group">
-                  <label for="vpMissedChoice">1. Volt-e olyan gyógyszeradag az elmúlt 30 napban, amit elfelejtettél bevenni?</label>
-                  <select id="vpMissedChoice">
-                    <option value="none">Nem, minden adag megvolt (0 kihagyás)</option>
-                    <option value="1-2">1–2 alkalommal kimaradt</option>
-                    <option value="3-5">3–5 alkalommal kimaradt</option>
-                    <option value="more">Többször (6+ alkalommal)</option>
-                  </select>
-                </div>
-                <div class="form-group" id="vpMissedCountGroup">
-                  <label for="vpMissedCount">Kihagyott adagok / napok becsült száma (30 nap alatt)</label>
-                  <input type="number" id="vpMissedCount" min="0" max="30" value="0" />
-                </div>
-
-                <!-- 4.2 Váratlan testsúlyváltozás (kg) -->
-                <div class="form-group">
-                  <label for="vpWeightType">2. Történt-e váratlan testsúlyváltozás az elmúlt hónapban?</label>
-                  <select id="vpWeightType">
-                    <option value="none">Nem történt váratlan változás</option>
-                    <option value="gain">Igen – súlygyarapodás (+ kg)</option>
-                    <option value="loss">Igen – súlycsökkenés (− kg)</option>
-                  </select>
-                </div>
-                <div class="form-grid-2">
-                  <div class="form-group">
-                    <label for="vpWeightDelta">Változás mértéke (kg)</label>
-                    <input type="number" id="vpWeightDelta" step="0.1" min="0" max="30" placeholder="pl. 1.5" />
-                  </div>
-                  <div class="form-group">
-                    <label for="vpCurrentWeight">Aktuális testsúly (kg, opc.)</label>
-                    <input type="number" id="vpCurrentWeight" step="0.1" min="30" max="200" placeholder="pl. 64.5" />
-                  </div>
-                </div>
-
-                <!-- 4.3 Konkrét panasz / kérdés a kezelőorvosnak → Orvosi PDF tetejére -->
-                <div class="form-group">
-                  <label for="vpQuestions">
-                    3. Van-e konkrét panaszod vagy kérdésed a kezelőorvoshoz?
-                    <span class="pill pill-sage" style="margin-left:0.25rem;">PDF tetejére kerül</span>
-                  </label>
-                  <textarea id="vpQuestions" rows="4" placeholder="Írd ide a kérdéseidet – közvetlenül az Orvosi összefoglaló PDF tetején, a Konzultációs pontok között fog megjelenni."></textarea>
-                </div>
-
-                <div class="form-actions-between">
-                  <button type="button" class="btn btn-outline btn-sm" id="btnPreviewSummaryFromPrep">Előnézet PDF-ben &rarr;</button>
-                  <button type="submit" class="btn btn-sage btn-sm">Kontroll-előkészítő mentése</button>
-                </div>
-              </form>
-            </div>
-
             <!-- Korábbi bejegyzések -->
             <div class="card">
               <h3 class="card-title">Korábbi napi bejegyzések</h3>
@@ -794,6 +716,89 @@
               <div id="symptomHistoryList" class="symptom-history-list"></div>
             </div>
           </div>
+        </div>
+
+        <!-- 3. ORVOSI KONTROLLRA FELKÉSZÍTŐ (LEGALUL, TELJES SZÉLESSÉGBEN) -->
+        <div class="card checkin-tier-card visit-prep-card" id="secVisitPrep" style="margin-top: 1.25rem;">
+          <div class="tier-header">
+            <div>
+              <span class="tier-badge tier-visit">3. Orvosi kontrollra felkészítő • Vizit előtt 7 nappal</span>
+              <h3 class="card-title">Endokrinológiai / nőgyógyászati vizit-előkészítő</h3>
+            </div>
+          </div>
+
+          <div id="visitCountdownBanner" class="visit-countdown-banner"></div>
+
+          <form id="visitPrepForm">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="vpVisitDate">Következő kontroll dátuma</label>
+                <input type="date" id="vpVisitDate" />
+              </div>
+              <div class="form-group">
+                <label for="vpVisitType">Kontroll típusa</label>
+                <select id="vpVisitType">
+                  <option value="Endokrinológiai kontroll">Endokrinológiai kontroll</option>
+                  <option value="Nőgyógyászati kontroll">Nőgyógyászati kontroll</option>
+                  <option value="Endokrinológiai és nőgyógyászati kontroll">Endokrin. &amp; nőgyógyászati</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Összesített adherence-arány doboz -->
+            <div class="adherence-summary-box" id="adherenceSummaryBox"></div>
+
+            <!-- 3.1 Elmúlt 30 nap gyógyszerkihagyás -->
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="vpMissedChoice">1. Volt-e olyan gyógyszeradag az elmúlt 30 napban, amit elfelejtettél bevenni?</label>
+                <select id="vpMissedChoice">
+                  <option value="none">Nem, minden adag megvolt (0 kihagyás)</option>
+                  <option value="1-2">1–2 alkalommal kimaradt</option>
+                  <option value="3-5">3–5 alkalommal kimaradt</option>
+                  <option value="more">Többször (6+ alkalommal)</option>
+                </select>
+              </div>
+              <div class="form-group" id="vpMissedCountGroup">
+                <label for="vpMissedCount">Kihagyott adagok / napok becsült száma (30 nap alatt)</label>
+                <input type="number" id="vpMissedCount" min="0" max="30" value="0" />
+              </div>
+            </div>
+
+            <!-- 3.2 Váratlan testsúlyváltozás (kg) -->
+            <div class="form-grid-3">
+              <div class="form-group">
+                <label for="vpWeightType">2. Váratlan testsúlyváltozás az elmúlt hónapban?</label>
+                <select id="vpWeightType">
+                  <option value="none">Nem történt váratlan változás</option>
+                  <option value="gain">Igen – súlygyarapodás (+ kg)</option>
+                  <option value="loss">Igen – súlycsökkenés (− kg)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="vpWeightDelta">Változás mértéke (kg)</label>
+                <input type="number" id="vpWeightDelta" step="0.1" min="0" max="30" placeholder="pl. 1.5" />
+              </div>
+              <div class="form-group">
+                <label for="vpCurrentWeight">Aktuális testsúly (kg, opc.)</label>
+                <input type="number" id="vpCurrentWeight" step="0.1" min="30" max="200" placeholder="pl. 64.5" />
+              </div>
+            </div>
+
+            <!-- 3.3 Konkrét panasz / kérdés a kezelőorvosnak → Orvosi PDF tetejére -->
+            <div class="form-group">
+              <label for="vpQuestions">
+                3. Van-e konkrét panaszod vagy kérdésed a kezelőorvoshoz?
+                <span class="pill pill-sage" style="margin-left:0.25rem;">PDF tetejére kerül</span>
+              </label>
+              <textarea id="vpQuestions" rows="3" placeholder="Írd ide a kérdéseidet – közvetlenül az Orvosi összefoglaló PDF tetején, a Konzultációs pontok között fog megjelenni."></textarea>
+            </div>
+
+            <div class="form-actions-between">
+              <button type="button" class="btn btn-outline btn-sm" id="btnPreviewSummaryFromPrep">Előnézet PDF-ben &rarr;</button>
+              <button type="submit" class="btn btn-sage btn-sm">Kontroll-előkészítő mentése</button>
+            </div>
+          </form>
         </div>
       </section>
 

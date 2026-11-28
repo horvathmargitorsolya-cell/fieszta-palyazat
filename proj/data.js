@@ -119,7 +119,6 @@ window.SPERA_DATA = (function () {
       }
     ],
     moodTags: [
-      "Kiegyensúlyozott",
       "Szorongás",
       "Ingerlékenység",
       "Levertség",
@@ -140,6 +139,7 @@ window.SPERA_DATA = (function () {
     },
     cervicalMucus: {
       "": "Nem rögzítve",
+      none: "Nem tapasztaltam",
       dry: "Száraz",
       creamy: "Krémes",
       watery: "Vizes",
@@ -1185,6 +1185,9 @@ window.SPERA_DATA = (function () {
           metabolic: {
             reactiveHypo: false,
             bloatingConstipation: true,
+            giDetail: "bloating",
+            giDetails: ["bloating"],
+            giDetails: ["bloating"],
             coldEdema: true,
             skinHairTrend: "unchanged"
           },
@@ -1226,7 +1229,7 @@ window.SPERA_DATA = (function () {
             sleepHours: 7.5,
             sleepQuality: "restful",
             mood: 3,
-            moodTags: ["Kiegyensúlyozott"]
+            moodTags: []
           },
           bbt: 36.25,
           bleeding: "medium",
@@ -1249,7 +1252,7 @@ window.SPERA_DATA = (function () {
             sleepHours: 7.5,
             sleepQuality: "restful",
             mood: 4,
-            moodTags: ["Kiegyensúlyozott"]
+            moodTags: []
           },
           bbt: 36.22,
           bleeding: "light",
@@ -1272,7 +1275,7 @@ window.SPERA_DATA = (function () {
             sleepHours: 8.0,
             sleepQuality: "restful",
             mood: 4,
-            moodTags: ["Kiegyensúlyozott"]
+            moodTags: []
           },
           bbt: 36.24,
           glucoseFasting: 4.9,
@@ -1289,6 +1292,7 @@ window.SPERA_DATA = (function () {
             glucoseReaction: "mild_crash",
             bloatingConstipation: false,
             giDetail: "none",
+            giDetails: [],
             coldEdema: false,
             thermoDetail: "normal",
             palpitations: false,
@@ -1309,7 +1313,7 @@ window.SPERA_DATA = (function () {
             sleepHours: 7.5,
             sleepQuality: "restful",
             mood: 4,
-            moodTags: ["Kiegyensúlyozott"]
+            moodTags: []
           },
           bbt: 36.20,
           glucoseFasting: 4.8,
@@ -1354,6 +1358,7 @@ window.SPERA_DATA = (function () {
             glucoseReaction: "mild_crash",
             bloatingConstipation: true,
             giDetail: "bloating",
+            giDetails: ["bloating"],
             coldEdema: false,
             thermoDetail: "normal",
             palpitations: false,
@@ -1374,7 +1379,7 @@ window.SPERA_DATA = (function () {
             sleepHours: 7.5,
             sleepQuality: "restful",
             mood: 5,
-            moodTags: ["Kiegyensúlyozott"]
+            moodTags: []
           },
           bbt: 36.15,
           glucoseFasting: 4.7,
@@ -1392,6 +1397,7 @@ window.SPERA_DATA = (function () {
             glucoseReaction: "stable",
             bloatingConstipation: false,
             giDetail: "none",
+            giDetails: [],
             coldEdema: false,
             thermoDetail: "normal",
             palpitations: false,
@@ -1412,12 +1418,14 @@ window.SPERA_DATA = (function () {
             sleepHours: 7.5,
             sleepQuality: "restful",
             mood: 4,
-            moodTags: ["Kiegyensúlyozott"]
+            moodTags: []
           },
           bbt: 36.48,
           glucoseFasting: 4.8,
           glucosePostMeal: 6.2,
           painVas: 3,
+          bpSys: 116,
+          bpDia: 74,
           restingPulse: 70,
           headache: "none",
           bleeding: "none",
@@ -1430,6 +1438,7 @@ window.SPERA_DATA = (function () {
             glucoseReaction: "stable",
             bloatingConstipation: false,
             giDetail: "none",
+            giDetails: [],
             coldEdema: false,
             thermoDetail: "normal",
             palpitations: false,
