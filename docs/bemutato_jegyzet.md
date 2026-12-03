@@ -23,7 +23,7 @@
 ### `0:40 – 1:40` | Élő demó 1: Indulás és Áttekintő (60 mp)
 **Mit kattints a képernyőn:**
 1. Indulj az üres **Onboarding** képernyőről $\rightarrow$ kattints a *„Demó profil automatikus kitöltése”* gombra.
-2. Mutass rá a **Smart Alertre** felül: Eszter alapbeállítása 28 nap, de az utolsó 3 ciklusa 33–35 napos $\rightarrow$ **1 kattintással fogadd el a frissítést 34 napra** (és említsd meg, hogy így a hormonlabor-emlékeztető is a valódi luteális fázishoz igazodik).
+2. Mutass rá az **Értesítések & klinikai figyelmeztetések** blokkban megjelenő **Smart Alertre**: Eszter alapbeállítása 28 nap, de az utolsó 3 ciklusa 33–35 napos $\rightarrow$ **1 kattintással fogadd el a frissítést 34 napra** (és említsd meg, hogy így a hormonlabor-emlékeztető is a valódi luteális fázishoz igazodik).
 3. Mutasd a **6 hetes (1,5 hónapos) gördülő ciklusnaptárt**: mind a 4 fázis színkódolt, napra pontos menstruáció-előrejelzéssel.
 4. Jobb oldalon / alatta: **Mai gyógyszerek** gyors-pipálás (*Letrox*, *Merckformin*) + mutass rá az **L-tiroxin kölcsönhatás-figyelőre** (pl. kávé $\ge 45$ perc, vas/kalcium $\ge 4$ óra).
 5. Görgess az **Étrend & Vitamin ajánlóra**: fázisspecifikus mikrotápanyag- és életmódtámogatás.
@@ -32,8 +32,8 @@
 **Mit kattints a képernyőn:**
 1. A fejlécben válts át `Cikluskövetés` módból $\rightarrow$ **`Baba tervezése`** módba, majd röviden **`Várandósság követése`** módba.
    - **Mit hangsúlyozz:** egyetlen kattintással átalakul a teljes klinikai fókusz – megjelennek a prekoncepciós ellenőrzőlisták, az ATA szerinti TSH $< 2{,}5$ mIU/l célérték, várandósságban pedig a heti magzati fejlődés (gyümölcs/zöldség méret), a kötelező szűrési mérföldkövek és a korai OGTT-figyelmeztetés. (Ezután válts vissza `Cikluskövetés` vagy `Baba tervezése` módba a demóhoz.)
-2. Kattints a **`Gyorsteszt & Napló`** tabra:
-   - Mutasd meg a gyors napi állapotfelmérést (gyógyszerhűség, energia, agyköd, VAS 0–10 kismedencei fájdalomskála, éhgyomri / étkezés utáni vércukor, BBT) és a kikapcsolható **`Orvosi háttér`** magyarázatokat.
+2. Kattints az `Áttekintő` tetején található nagy, kiemelt **`Napi Orvosi Gyorsteszt & Tünetnapló`** gombra:
+   - Mutasd meg a gyors napi állapotfelmérést (gyógyszerhűség, energia, agyköd, fázisszűrős/összes ciklus-biomarker, feltételes VAS 0–10 kismedencei fájdalomskála, pontos vérnyomásmérés, éhgyomri / étkezés utáni vércukor, BBT, többválasztós emésztési panaszok, kiemelt tünetek és megjegyzés), a kikapcsolható **`Orvosi háttér`** magyarázatokat, valamint alul a teljes szélességű **Orvosi kontrollra felkészítő** blokkot.
 
 ### `2:30 – 3:25` | Élő demó 3: Elemzések & Laborok (55 mp)
 **Mit kattints a képernyőn:**
@@ -66,7 +66,7 @@
 | Zsűri szempont | Max. pont | Mire mutass rá a bemutatóban |
 |---|---|---|
 | **Betegközpontúság, valós probléma** | 20 | Szabó Eszter valós életszerű esete (PCOS/IR + Hashimoto + babatervezés), széttagolt adatok egyesítése, 10–15 perces vizitidő támogatása. |
-| **Felhasználói élmény, átláthatóság** | 20 | Sötét, nyugodt északi téli paletta, 4 redundanciamentes tab, `A+` akadálymentes betűméret, kikapcsolható *Orvosi háttér*. |
+| **Felhasználói élmény, átláthatóság** | 20 | Sötét, nyugodt északi téli paletta, 3 átlátható fő fül + kiemelt Gyorsteszt indítógomb, `A+` akadálymentes betűméret, kikapcsolható *Orvosi háttér*. |
 | **Adatvizualizáció és prototípus minősége** | 20 | 5 interaktív inline SVG grafikon (optimális + normál sávokkal), 6 hetes ciklusnaptár, 100% offline `file://` működés, zéró külső függőség. |
 | **Betegút és prevenciós szemlélet** | 20 | 5 állomásos interaktív Betegúttérkép, Smart Alert a rosszul időzített progeszteronvétel ellen, L-tiroxin kölcsönhatás-figyelő, 3 élethelyzet-mód. |
 | **Mellékelt dokumentáció** | 20 | 3 oldalas, tömör LaTeX PDF (`spera_Manci_dokumentacio.pdf`) az összes klinikai forrással, indítási útmutatóval és B2C/B2B2C üzleti tervvel. |
